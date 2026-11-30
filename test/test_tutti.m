@@ -76,6 +76,56 @@ function test_tutti()
         viol = max([limInf - C, C - Sd, incr(C), -incr(incr(C)), 0]);
         controlla(['non arbitraggio (', caso{1}, ')'], viol, 1e-10);
     end
+
+    %% 7. Monte Carlo: con V quasi costante i rimedi non intervengono
+    % Con V0 = theta e k piccolo V resta vicina a theta e non diventa mai
+    % negativa: i quattro schemi, sulle stesse normali, coincidono, e il
+    % prezzo e' quello di Black-Scholes con sigma^2 = theta entro l'errore
+    % statistico (lo schema logaritmico e' esatto per V costante).
+    p = par;
+    p.k = 1e-3;
+    [V, es, info] = heston_mc(p, E, [], 8, 1e5, [], 3);
+    controlla('MC: schemi uguali se V > 0', max(max(abs(V - V(1, :)))), 1e-10);
+    controlla('MC: nessun V < 0 se V quasi costante', max(info.negativi), 0);
+    bs = p;
+    bs.sig = sqrt(p.theta);
+    z = 0;
+    for j = 1:numel(E)
+        bs.E = E(j);
+        z = max(z, abs(V(1, j) - bs_esatta('call', bs.S0, bs)) / es(1, j));
+    end
+    controlla('MC = Black-Scholes (scarto in errori standard)', z, 4);
+
+    %% 8. Bisezione: ritrova la sigma di prezzi di Black-Scholes
+    % L'errore deve stare entro epsi / 2 (default epsi = 1e-8).
+    bs = par;
+    bs.sig = 0.25;
+    Eb = [50, 80, 100, 120, 200];
+    for tipo = {'call', 'put'}
+        c = zeros(size(Eb));
+        for j = 1:numel(Eb)
+            bs.E = Eb(j);
+            c(j) = bs_esatta(tipo{1}, bs.S0, bs);
+        end
+        s = vol_implicita(tipo{1}, c, Eb, par);
+        controlla(['bisezione su Black-Scholes (', tipo{1}, ')'], max(abs(s - bs.sig)), 5e-9);
+    end
+
+    %% 9. Bisezione: NaN se il prezzo e' fuori dall'intervallo
+    % Una call non puo' valere piu' di S0 e^(-qT): nessun sigma la produce.
+    s = vol_implicita('call', par.S0, par.E, par);
+    controlla('bisezione: NaN fuori intervallo', double(~isnan(s)), 0);
+
+    %% 10. Con rho = 0 lo smile e' simmetrico in ln(E / F)
+    % Con rho = 0 la volatilita' implicita risulta una funzione pari del
+    % log-moneyness ln(E / F): qui lo si constata, non lo si dimostra.
+    p = par;
+    p.rho = 0;
+    F = p.S0 * exp((p.r - p.q) * p.T);
+    x = [0.1, 0.2, 0.4, 0.6];
+    sSu = smile_heston(F * exp(x), p);
+    sGiu = smile_heston(F * exp(-x), p);
+    controlla('smile simmetrico con rho = 0', max(abs(sSu - sGiu)), 1e-7);
 end
 
 function d = incr(x)

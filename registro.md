@@ -152,3 +152,174 @@ discusse prima: da confermare.
   relazione, tutti rigenerabili (`main.m`, poi `latexmk`).
 - Commit e remote li fa l'utente; per il backup fuori dal disco serve
   un remote (privato).
+
+## 2026-11-30: fase 2, Monte Carlo
+
+### Fatto
+
+- `src/heston_mc.m`: Eulero su $(\ln S, V)$, normali correlate con
+  Cholesky (come `es_basket.m` della dispensa), quattro rimedi a
+  $V < 0$, prezzo ed errore standard per più strike, frazione dei
+  passi con $V$ di Eulero negativa.
+- `src/salva_figura.m` copiato da Crank-Nicolson.
+- Test 13-15: con $V$ quasi costante i quattro schemi coincidono,
+  $V$ non è mai negativa e il prezzo è Black-Scholes entro l'errore
+  statistico (0,63 errori standard).
+- `exp/exp03_bias.m` (bias contro $\Delta t$, figura) e
+  `exp/exp04_verifica_mc.m` (verifica indipendente del riferimento).
+
+### Decisioni
+
+Prese da Claude, da confermare.
+
+- **Rimedi**: assorbimento, riflessione (il valore assoluto delle slide
+  06), troncamento parziale e totale, nello schema unificato di Lord e
+  altri (2010). Escluso lo schema di Higham-Mao ($f_3 = |x|$ solo nella
+  diffusione): non aggiunge molto al confronto.
+- **Passo su $\ln S$**: lo schema logaritmico delle slide 06, con
+  $V^+ = f_3(V)$. Dato $V^+$ è esatto sul passo, quindi il bias misurato
+  è quello della varianza.
+- **Numeri casuali comuni**: tutti gli schemi usano le stesse normali,
+  così le differenze fra schemi non dipendono dal rumore.
+- **Tante traiettorie, a blocchi di $10^5$**: nell'esempio CEV della
+  dispensa (40 000 traiettorie) il rumore copre il bias (12,19 con 52
+  passi, 12,43 con 252). Qui $5 \cdot 10^5$ traiettorie, errore standard
+  circa 0,02 sulla call ATM.
+- **Verifica del riferimento** con il troncamento totale (il rimedio
+  meno distorto nella prova esplorativa) e passo $1/256$ (base) o
+  $1/1024$ (Feller violata).
+
+### Risultati (prova esplorativa, $2 \cdot 10^5$ traiettorie, $T = 1$)
+
+- Caso base: bias di tutti i rimedi sotto il rumore da 16 passi. Con 4
+  passi $V$ di Eulero è negativa nell'8% dei passi anche se Feller è
+  rispettata: Feller garantisce la positività del processo continuo,
+  non dello schema.
+- Feller violata, 64 passi: riflessione +2,40 su 7,14 (34%),
+  assorbimento +1,19, troncamento parziale +0,17, totale +0,08.
+
+### Problemi
+
+- `octfmt` unisce le righe spezzate con `...`: righe lunghe spezzate
+  con variabili intermedie (come previsto).
+
+### Risultati definitivi ($5 \cdot 10^5$ traiettorie; `relazione/output-main.txt`)
+
+- **Riferimento verificato** (exp04): il Monte Carlo con troncamento
+  totale ($\Delta t = 1/256$ base, $1/1024$ Feller) coincide con il
+  semi-analitico entro 1 errore standard (scarti da −0,52 a +0,82) per
+  $T = 1, 2, 5$, nei due casi. La questione aperta della fase 1 è
+  chiusa. La formulazione originale sbaglia dove previsto (Feller,
+  $T = 2$: −0,87, prezzo negativo).
+- **Caso base** (exp03): bias visibile solo fino a 8 passi (con 4:
+  riflessione +0,26, troncamento totale +0,09); da 16 passi tutti
+  sotto il rumore (2 es ≈ 0,03).
+- **Feller violata** (exp03): con 256 passi riflessione +1,62 (23% del
+  prezzo), assorbimento +0,85, troncamento parziale +0,059, totale
+  +0,038. Ordine empirico circa 0,25 per riflessione e assorbimento
+  (il bias cala del 15-20% a ogni dimezzamento), circa 1 per i
+  troncamenti. Bias sempre positivo.
+- Tempo: `main.m` completo circa 6 minuti, quasi tutto exp03 (3 min)
+  ed exp04.
+
+### Decisioni
+
+- **Figura di exp03**: i punti con |bias| sotto 2 errori standard non
+  si disegnano (erano rumore: nel caso base un punto scendeva a
+  $10^{-5}$ per caso); aggiunta la retta di pendenza 1. Scelta di
+  Claude, da confermare.
+- **Spiegazione del bias positivo** (riflessione e assorbimento
+  aggiungono varianza; i troncamenti lasciano che la deriva riporti su
+  $\tilde V$): scritta nella relazione come interpretazione di Claude,
+  non verificata. Verifica possibile: varianza media simulata contro
+  $\mathbb{E}[V(t)]$.
+
+### Problemi
+
+- Troncamento totale: bias a 256 passi uguale a quello a 128 (0,038)
+  invece di dimezzarsi; circa 1,5 errori standard di scarto, quindi
+  rumore. Con $5 \cdot 10^5$ traiettorie non si risolvono bias sotto
+  0,03.
+- La versione finale della relazione è già a 6 pagine senza smile e
+  conclusioni: andrà tagliata (tabella dei rimedi, tabella di verifica
+  ridotta, figure più basse).
+
+### Aperto
+
+- Fase 3: smile.
+- Confronto con valori pubblicati (facoltativo).
+
+## 2026-11-30: fase 3, smile
+
+### Fatto
+
+- `src/vol_implicita.m`: bisezione come nelle slide 05 (intervallo
+  $[0, \sigma_B]$, arresto su $\sigma_B - \sigma_A \le \varepsilon$,
+  punto medio finale), con il prezzo per $\sigma = 0$ calcolato a parte
+  (valore intrinseco scontato del forward).
+- `src/smile_heston.m`: volatilità implicita dei prezzi di Heston.
+- Test 16-19: bisezione su prezzi Black-Scholes (call e put, errore
+  $3{,}7 \cdot 10^{-9}$), `NaN` fuori intervallo, smile simmetrico in
+  $\ln(E/F)$ con $\rho = 0$.
+- `exp/exp05_smile.m` (figura e tabella: $\rho$, $k$, $T$),
+  `exp/exp06_limiti_iv.m` (limiti lontano dal denaro).
+- Relazione: sezione 4.
+
+### Decisioni
+
+Prese da Claude, da confermare.
+
+- **Intervallo $[0, 2]$ e $\varepsilon = 10^{-8}$**: le slide usano
+  $[0; 0{,}6]$ "o anche più grande (es. $[0, 2]$)" e $10^{-6}$. Con
+  $[0; 0{,}6]$ alcuni casi ($k = 1$, strike bassi) sarebbero vicini al
+  bordo; $10^{-8}$ costa 28 iterazioni invece di 20.
+- **`NaN` se $f$ non cambia segno**, invece di restituire un numero
+  (le slide non trattano il caso).
+- **Opzione fuori dal denaro** per ogni strike (put sotto il forward,
+  call sopra): stessa volatilità per la parità put-call, errore
+  assoluto più piccolo.
+- **Varianti dello smile**: un parametro alla volta rispetto al caso
+  base: $\rho \in \{-0{,}7, 0, 0{,}7\}$, $k \in \{0{,}1; 0{,}3; 1\}$,
+  $T \in \{0{,}25; 1; 5\}$, strike da 60 a 160.
+- **Soglia $10^{-9}$ sul prezzo** per disegnare un punto (vedi
+  exp06).
+
+### Risultati
+
+- Caso base: volatilità implicita da 0,2429 ($E = 70$) a 0,1587
+  ($E = 130$): skew dovuto a $\rho < 0$.
+- $\rho$ decide il verso dell'inclinazione; $\rho = 0$ smile simmetrico.
+- $k$ amplifica: con $k = 1$ minimo marcato intorno a $E = 118$
+  (0,1226 a $E = 115$, 0,1289 a 130); $k = 0{,}1$ quasi piatto.
+- $T$ appiattisce verso $\sqrt{\theta} = 0{,}2$ ($T = 5$: da 0,2128 a
+  0,1851).
+- Limiti (exp06, $T = 0{,}25$): volatilità implicita accurata
+  (errore < $10^{-6}$) finché il prezzo supera circa $10^{-8}$; sotto,
+  il prezzo è dell'ordine del proprio errore ($10^{-11}$-$10^{-10}$):
+  errore $10^{-2}$ a $E = 20$ e $200$, valore privo di senso a
+  $E = 1000$ (0,68 per un prezzo vero nullo), prezzi negativi (quindi
+  `NaN`) a $E = 250$-$500$.
+
+### Problemi
+
+- **Stima sbagliata dell'errore sul prezzo** (Claude): prima versione
+  di exp06 con $10^{-12}$ (tolleranza assoluta della quadratura). A
+  $E = 1000$ il prezzo calcolato era $8 \cdot 10^{-11}$: le formule
+  sommano termini grandi che si cancellano, e conta la tolleranza
+  relativa sull'integrale ($10^{-10}$). Sostituita con lo scarto fra
+  P1/P2 e Lewis.
+- **Collegamento sbagliato** (Claude): nella prima stesura la
+  simmetria dello smile con $\rho = 0$ era motivata con la parità in
+  $k$ del prezzo, che non la implica. Corretto: la simmetria è solo
+  constatata numericamente.
+- Lo scarto del test di simmetria è esattamente zero: non è un caso
+  sospetto, la bisezione restituisce punti medi della stessa
+  suddivisione di $[0, 2]$.
+- Costrutto valido solo in Octave (`arrayfun(...){:}`) in exp05:
+  sostituito, per restare compatibili con MATLAB.
+
+### Aperto
+
+- Il nucleo (fasi 1-3) è completo. Restano: decisioni da confermare,
+  estensione sì/no, relazione (introduzione, conclusioni, taglio a 6
+  pagine), bibliografia da controllare, preparazione al colloquio.

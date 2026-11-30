@@ -1,7 +1,145 @@
-% Budget: 1 pagina. Fase 3, da fare.
+% Budget: 1 pagina. Fase 3 (30 novembre 2026), vedi ../registro.md.
+% Codice: src/vol_implicita.m, src/smile_heston.m; test 16-19 in
+% test/test_tutti.m; esperimenti: exp/exp05_smile.m, exp/exp06_limiti_iv.m.
+% Numeri da output-main.txt.
 
 \section{Lo smile della volatilità implicita}
 \label{sec:smile}
 
-\dafare{volatilità implicita dai prezzi semi-analitici con la bisezione
-delle slide 05; effetto di $\rho$ (inclinazione) e di $k$ (curvatura).}
+\subsection{Volatilità implicita con la bisezione}
+
+Come nelle slide~\cite{ballestra_slide}, la volatilità implicita di un
+prezzo $\bar C$ è lo zero di $f(\sigma) = C_{BS}(\sigma) - \bar C$,
+cercato con la bisezione: si parte da $[\sigma_A, \sigma_B] = [0, 2]$, si
+tiene la metà ai cui estremi $f$ ha segni opposti e ci si ferma quando
+l'ampiezza è sotto $\varepsilon = 10^{-8}$, cioè dopo 28 iterazioni;
+l'errore è al più $\varepsilon/2$. Poiché $C_{BS}$ è crescente in
+$\sigma$, lo zero, se c'è, è unico. Rispetto alle slide ci sono due
+aggiunte: se $f$ non cambia segno agli estremi la funzione restituisce
+\texttt{NaN} invece di un valore privo di senso, e per ogni strike si
+usa l'opzione fuori dal denaro (la put per $E < F$, la call per
+$E \ge F$), che ha prezzo piccolo e quindi errore assoluto piccolo; per
+la parità put-call la volatilità implicita è la stessa.
+
+\ifestesa
+\paragraph{Test.}
+Applicata a prezzi di Black-Scholes con $\sigma = 0{,}25$, su strike da
+50 a 200, la bisezione ritrova $\sigma$ con errore $3{,}7 \cdot 10^{-9}$,
+per call e put. Per una call di prezzo $S_0$, che nessun $\sigma$ può
+produrre, restituisce \texttt{NaN}. Con $\rho = 0$ lo smile è simmetrico
+in $\ln(E/F)$: per $\ln(E/F) = \pm 0{,}1, \pm 0{,}2, \pm 0{,}4, \pm 0{,}6$
+le volatilità implicite coincidono. Lo scarto è esattamente zero perché
+la bisezione restituisce sempre il punto medio di un intervallo della
+stessa suddivisione di $[0, 2]$: due valori veri vicini meno di
+$7 \cdot 10^{-9}$ danno lo stesso risultato. La simmetria con
+$\rho = 0$ è qui solo constatata numericamente, non dimostrata.
+\fi
+
+\subsection{Lo smile del modello}
+
+Con Black-Scholes la volatilità implicita è la stessa per tutti gli
+strike. Con Heston no (\cref{fig:smile,tab:smile}). Nel caso base
+($\rho = -0{,}7$) la volatilità implicita scende da $0{,}24$ a $E = 70$
+a $0{,}16$ a $E = 130$: le put fuori dal denaro costano più di quanto
+direbbe una volatilità unica. Il motivo è la correlazione negativa:
+quando il prezzo scende la varianza tende a salire, e la coda sinistra
+della distribuzione di $S(T)$ si allunga. Facendo variare un parametro
+alla volta:
+\begin{itemize}
+  \item $\rho$ decide l'inclinazione: con $\rho = 0$ lo smile è
+        simmetrico, con $\rho > 0$ si inclina nel verso opposto;
+  \item $k$ la amplifica e incurva la curva: con $k = 1$ (condizione di
+        Feller violata) compare un minimo marcato intorno a $E = 118$;
+        con $k \to 0$ lo smile si appiattisce sulla volatilità di
+        Black-Scholes;
+  \item al crescere di $T$ lo smile si appiattisce verso
+        $\sqrt{\theta} = 0{,}2$: su orizzonti lunghi conta la varianza
+        media su $[0, T]$, che per la mean reversion fluttua meno della
+        varianza istantanea.
+\end{itemize}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp05_smile}
+  \caption{Volatilità implicita dei prezzi di Heston al variare dello
+  strike, facendo variare un parametro alla volta rispetto al caso base
+  ($\rho = -0{,}7$, $k = 0{,}3$, $T = 1$). La linea punteggiata è
+  $\sqrt{\theta}$.}
+  \label{fig:smile}
+\end{figure}
+
+\begin{table}[ht]
+  \centering
+  \caption{Volatilità implicita per alcuni strike; ogni riga cambia un
+  parametro rispetto al caso base.}
+  \label{tab:smile}
+  \begin{tabular}{@{}lrrrrr@{}}
+    \toprule
+    & $E = 70$ & $E = 85$ & $E = 100$ & $E = 115$ & $E = 130$ \\
+    \midrule
+    caso base             & 0,2429 & 0,2174 & 0,1941 & 0,1739 & 0,1587 \\
+    $\rho = 0$            & 0,2105 & 0,1992 & 0,1950 & 0,1969 & 0,2022 \\
+    $\rho = 0{,}7$        & 0,1531 & 0,1709 & 0,1939 & 0,2144 & 0,2316 \\
+    $k = 0{,}1$           & 0,2167 & 0,2073 & 0,1993 & 0,1924 & 0,1863 \\
+    $k = 1$               & 0,2790 & 0,2189 & 0,1601 & 0,1226 & 0,1289 \\
+    $T = 0{,}25$          & 0,2657 & 0,2313 & 0,1969 & 0,1661 & 0,1525 \\
+    $T = 5$               & 0,2128 & 0,2042 & 0,1968 & 0,1906 & 0,1851 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Il limite: il prezzo, non la bisezione}
+
+La bisezione converge sempre, ma il risultato vale quanto il prezzo da
+cui parte. L'errore sulla volatilità implicita è circa l'errore sul
+prezzo diviso per la Vega, e lontano dal denaro la Vega è minuscola. Con
+$T = 0{,}25$ (\cref{tab:limiti}) il prezzo calcolato ha un errore
+dell'ordine di $10^{-11}$-$10^{-10}$, stimato dallo scarto fra le due
+formule di prezzo. Finché il prezzo supera circa $10^{-8}$ l'errore
+sulla volatilità implicita resta sotto $10^{-6}$. Sotto, il prezzo è
+dello stesso ordine del proprio errore: la volatilità implicita sbaglia
+di $10^{-2}$ ($E = 20$, $200$) o perde ogni significato ($E = 1000$,
+dove il prezzo vero è praticamente nullo ma ne risulta $0{,}68$). Dove il
+prezzo calcolato è negativo la bisezione, correttamente, non trova
+zeri. Nella \cref{fig:smile} i punti con prezzo sotto $10^{-9}$ sono
+scartati.
+
+\begin{table}[ht]
+  \centering
+  \caption{Volatilità implicita lontano dal denaro, caso base con
+  $T = 0{,}25$ ($F = 100{,}50$). L'errore sul prezzo è stimato con lo
+  scarto fra le due formule; l'errore sulla volatilità è il rapporto
+  fra questo e la Vega.}
+  \label{tab:limiti}
+  \begin{tabular}{@{}rlrrrr@{}}
+    \toprule
+    $E$ & tipo & prezzo & errore prezzo & vol.\ impl.\ & errore vol. \\
+    \midrule
+    20   & put  & \num{2.5e-12}  & \num{5.9e-12} & 0,4641     & \num{2.2e-2} \\
+    \ifestesa
+    30   & put  & \num{7.4e-11}  & \num{5.1e-12} & 0,3738     & \num{5.7e-4} \\
+    \fi
+    40   & put  & \num{6.5e-8}   & \num{2.6e-12} & 0,3418     & \num{4.2e-7} \\
+    50   & put  & \num{1.0e-5}   & \num{5.2e-12} & 0,3143     & \num{7.2e-9} \\
+    150  & call & \num{1.3e-7}   & \num{1.8e-14} & 0,1526     & \num{7.0e-10} \\
+    200  & call & \num{2.2e-10}  & \num{2.2e-10} & 0,2162     & \num{5.0e-3} \\
+    \ifestesa
+    250  & call & \num{-4.3e-14} & \num{8.8e-12} & ---        & --- \\
+    500  & call & \num{-1.9e-11} & \num{4.2e-11} & ---        & --- \\
+    \fi
+    1000 & call & \num{8.4e-11}  & \num{6.8e-11} & 0,6769     & \num{1.1e-2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\ifestesa
+\paragraph{Un errore di ragionamento.}
+La prima versione dell'esperimento stimava l'errore sul prezzo con la
+tolleranza assoluta della quadratura, $10^{-12}$. A $E = 1000$ il prezzo
+calcolato era però $8 \cdot 10^{-11}$, molto più del previsto. Il motivo:
+le formule di prezzo sommano termini grandi che si cancellano (per la
+call, $(S_0 e^{-qT} - E e^{-rT})/2 \approx -450$ e un integrale di
+segno opposto), e l'errore lo detta la tolleranza \emph{relativa}
+sull'integrale, $10^{-10}$. Lo scarto fra le due formule indipendenti è
+una stima più onesta.
+\fi

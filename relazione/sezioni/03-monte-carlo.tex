@@ -1,10 +1,188 @@
-% Budget: 2 pagine. Fase 2, da fare.
+% Budget: 2 pagine. Fase 2 (30 novembre 2026), vedi ../registro.md.
+% Codice: src/heston_mc.m; test 13-15 in test/test_tutti.m; esperimenti:
+% exp/exp03_bias.m, exp/exp04_verifica_mc.m. Numeri da output-main.txt.
 
 \section{Monte Carlo e valori negativi della varianza}
 \label{sec:montecarlo}
 
-\dafare{simulazione con Eulero di $(\ln S, V)$ con normali correlate
-(Cholesky, slide 07); rimedi a $V < 0$: assorbimento, riflessione (il
-valore assoluto delle slide 06), troncamento parziale e totale; bias al
-variare di $\dt$ con la condizione di Feller rispettata e violata;
-confronto con il prezzo semi-analitico, anche per $T \ne 1$.}
+\subsection{Lo schema}
+
+Si simula con il metodo di Eulero la coppia $(\ln S, V)$, divisa
+$[0, T]$ in $N_t$ passi di ampiezza $\dt$. Gli incrementi dei due
+processi di Wiener si ottengono da due normali standard indipendenti
+$Z_1, Z_2$ con la decomposizione di Cholesky della matrice di
+correlazione, come nelle slide sul basket~\cite{ballestra_slide}:
+$\Delta W = \sqrt{\dt}\, Z_1$ e
+$\Delta W^{(2)} = \sqrt{\dt}\,(\rho Z_1 + \sqrt{1 - \rho^2}\, Z_2)$.
+
+Il problema è quello visto per il modello CEV~\cite{ballestra_slide}:
+il processo continuo $V$ non diventa mai negativo, ma il suo schema di
+Eulero sì, e allora $\sqrt{V}$ non è definita. Si sono confrontati
+quattro rimedi, che si scrivono tutti nella forma~\cite{lord2010}
+\[
+  \tilde V_{n+1} = f_1(\tilde V_n) + \gamma\bigl(\theta - f_2(\tilde V_n)\bigr)\dt
+  + k\sqrt{f_3(\tilde V_n)}\,\Delta W^{(2)}, \qquad
+  V_n = f_3(\tilde V_n),
+\]
+con $x^+ = \max(x, 0)$:
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+  \toprule
+  rimedio & $f_1$ & $f_2$ & $f_3$ \\
+  \midrule
+  assorbimento & $x^+$ & $x^+$ & $x^+$ \\
+  riflessione (il valore assoluto delle slide) & $|x|$ & $|x|$ & $|x|$ \\
+  troncamento parziale & $x$ & $x$ & $x^+$ \\
+  troncamento totale & $x$ & $x^+$ & $x^+$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+Per il prezzo si usa lo schema logaritmico delle slide sul CEV,
+\[
+  \ln S_{n+1} = \ln S_n + \left(r - q - \tfrac12 V_n\right)\dt
+  + \sqrt{V_n}\,\Delta W,
+\]
+che mantiene $S$ positivo ed è esatto sul passo, dato $V_n$: il bias
+misurato è quindi quello della discretizzazione di $V$.
+
+Due accorgimenti rendono il bias misurabile. Il primo è il numero di
+traiettorie: già nell'esempio sul CEV della dispensa, con $40\,000$
+traiettorie, il rumore statistico copre l'effetto di $\dt$. Qui le
+traiettorie sono $5 \cdot 10^5$, simulate a blocchi, e ogni stima è
+accompagnata dal suo errore standard (circa $0{,}015$ sulla call at the
+money). Il secondo è l'uso degli stessi numeri casuali per tutti i
+rimedi: le differenze fra rimedi non dipendono allora dal campione.
+
+\ifestesa
+\paragraph{Test.}
+Con $V(0) = \theta$ e $k = 10^{-3}$ la varianza resta vicina a $\theta$
+e non diventa mai negativa. In questo caso i quattro rimedi danno prezzi
+identici (i rimedi non intervengono e le normali sono le stesse), e il
+prezzo coincide con quello di Black-Scholes con $\sigma^2 = \theta$
+entro $0{,}63$ errori standard su cinque strike.
+\fi
+
+\subsection{Verifica indipendente del prezzo semi-analitico}
+
+Il Monte Carlo non usa la funzione caratteristica, quindi è una
+verifica indipendente del riferimento della \cref{sec:semianalitico}.
+Con il troncamento totale, che risulta il rimedio meno distorto, e un
+passo piccolo ($\dt = 1/256$ nel caso base, $1/1024$ con la condizione
+di Feller violata) il prezzo Monte Carlo coincide con quello
+semi-analitico entro un errore standard in tutti i casi della
+\cref{tab:verificamc}, anche quelli in cui la formulazione originale
+della funzione caratteristica sbaglia.
+
+\begin{table}[ht]
+  \centering
+  \caption{Call at the money: prezzo semi-analitico (formulazione
+  stabile), Monte Carlo con troncamento totale ($5 \cdot 10^5$
+  traiettorie) e formulazione originale.}
+  \label{tab:verificamc}
+  \begin{tabular}{@{}llrrrrr@{}}
+    \toprule
+    caso & $T$ & $N_t$ & stabile & Monte Carlo & scarto / err.\ std.
+         & originale \\
+    \midrule
+    base   & 1 & 256  & 8,4293  & $8{,}4212 \pm 0{,}0155$  & $-0{,}52$ & 8,4293 \\
+    base   & 2 & 512  & 12,0603 & $12{,}0563 \pm 0{,}0228$ & $-0{,}17$ & 12,1346 \\
+    base   & 5 & 1280 & 18,7353 & $18{,}7668 \pm 0{,}0383$ & $+0{,}82$ & 20,5573 \\
+    Feller & 1 & 1024 & 7,1372  & $7{,}1398 \pm 0{,}0115$  & $+0{,}23$ & 9,6630 \\
+    Feller & 2 & 2048 & 10,5710 & $10{,}5699 \pm 0{,}0168$ & $-0{,}07$ & $-0{,}8672$ \\
+    Feller & 5 & 5120 & 17,3725 & $17{,}3600 \pm 0{,}0289$ & $-0{,}43$ & 9,1604 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Il bias dei rimedi}
+
+La \cref{fig:bias} e la \cref{tab:bias} riportano il bias, cioè la
+differenza fra il prezzo Monte Carlo e quello semi-analitico, al variare
+di $\dt$, per la call at the money con $T = 1$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{exp03_bias}
+  \caption{Valore assoluto del bias contro $\dt$, con $5 \cdot 10^5$
+  traiettorie. La linea punteggiata è il livello del rumore (due errori
+  standard): i punti sotto quel livello non sono disegnati.}
+  \label{fig:bias}
+\end{figure}
+
+\paragraph{Caso base.}
+Anche con la condizione di Feller rispettata, lo schema di Eulero
+produce valori negativi di $V$: con 4 passi in circa l'8\% dei passi.
+La condizione di Feller garantisce la positività del processo continuo,
+non quella dello schema. L'effetto però si esaurisce presto: da
+16 passi il bias di tutti i rimedi è sotto il rumore, e il valore
+assoluto delle slide è accettabile.
+
+\paragraph{Condizione di Feller violata.}
+Il quadro cambia del tutto. Il valore assoluto (riflessione) è il rimedio
+peggiore: con 256 passi il bias è ancora $1{,}62$ su un prezzo di
+$7{,}14$, cioè il 23\%, e l'assorbimento non va molto meglio ($0{,}85$).
+Entrambi convergono lentissimamente: dimezzando $\dt$ il bias cala solo
+del 15-20\%, un ordine empirico di circa $0{,}25$ fra 4 e 256 passi. I
+due troncamenti convergono con ordine circa~1 e, a parità di passi,
+hanno un bias più piccolo di un ordine di grandezza o più; il
+troncamento totale è il migliore.
+
+Una spiegazione intuitiva: quando la condizione di Feller è violata la
+varianza vera passa molto tempo vicino a zero, e lo schema la porta
+spesso sotto zero (in circa il 7-8\% dei passi anche con 256 passi). Il
+valore assoluto rimanda $V$ in alto di quanto era sceso sotto zero, e
+l'assorbimento la azzera ma poi applica la diffusione a partire da
+zero. Entrambi aggiungono varianza sistematicamente, e una varianza
+più alta fa salire il prezzo della call: il bias è sempre positivo. I
+troncamenti invece lasciano evolvere $\tilde V$ anche sotto zero,
+spegnendo solo la diffusione, e la deriva $\gamma(\theta - \tilde V)$ la
+riporta su da sola.
+
+\begin{table}[ht]
+  \centering
+  \caption{Condizione di Feller violata ($k = 1$): bias del prezzo della
+  call at the money ($C = 7{,}1372$, $T = 1$), con l'errore standard fra
+  parentesi.}
+  \label{tab:bias}
+  \begin{tabular}{@{}rllll@{}}
+    \toprule
+    $N_t$ & assorbimento & riflessione & tronc.\ parziale & tronc.\ totale \\
+    \midrule
+    4   & 2,363 (0,018) & 4,814 (0,029) & 1,835 (0,017) & 1,680 (0,016) \\
+    \ifestesa
+    8   & 2,059 (0,017) & 4,422 (0,025) & 1,136 (0,014) & 0,870 (0,014) \\
+    \fi
+    16  & 1,726 (0,016) & 3,693 (0,022) & 0,656 (0,013) & 0,399 (0,012) \\
+    \ifestesa
+    32  & 1,433 (0,015) & 2,999 (0,019) & 0,349 (0,012) & 0,174 (0,012) \\
+    \fi
+    64  & 1,188 (0,014) & 2,419 (0,017) & 0,168 (0,012) & 0,080 (0,012) \\
+    \ifestesa
+    128 & 0,986 (0,014) & 1,954 (0,016) & 0,086 (0,012) & 0,038 (0,012) \\
+    \fi
+    256 & 0,847 (0,013) & 1,619 (0,015) & 0,059 (0,012) & 0,038 (0,012) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\ifestesa
+\paragraph{Osservazioni di dettaglio.}
+\begin{itemize}
+  \item Con il troncamento totale il bias a 256 passi ($0{,}038$) è
+        uguale a quello a 128, invece di dimezzarsi. Lo scarto è di
+        circa un errore standard e mezzo rispetto all'andamento di
+        ordine~1: con $5 \cdot 10^5$ traiettorie non si distinguono bias
+        sotto $0{,}03$. Con 1024 passi (\cref{tab:verificamc}) il bias è
+        $+0{,}003 \pm 0{,}011$.
+  \item La frazione di passi con $V$ negativa ha un significato diverso
+        per i troncamenti, che conservano $\tilde V < 0$ da un passo
+        all'altro: lì conta i passi in cui $\tilde V$ è negativa, che
+        con Feller violata restano circa il 27-48\%. Per assorbimento e
+        riflessione conta le volte in cui il rimedio interviene.
+  \item Nel caso base, sotto il livello del rumore i quattro rimedi
+        danno prezzi quasi uguali e oscillano insieme intorno al
+        riferimento ($\pm 0{,}01$): è l'effetto dei numeri casuali
+        comuni.
+  \item L'esecuzione di questo esperimento richiede circa tre minuti.
+\end{itemize}
+\fi

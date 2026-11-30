@@ -5,20 +5,34 @@
 \label{sec:questioni}
 
 \begin{itemize}
-  \item \emph{Verifica indipendente del riferimento.} Il prezzo
-        semi-analitico è controllato solo internamente
-        (\cref{sec:semianalitico}). Il Monte Carlo con passi piccoli deve
-        convergere agli stessi prezzi, anche per $T \ne 1$ e con la
-        condizione di Feller violata. Un confronto con valori pubblicati
-        in letteratura sarebbe un controllo in più.
+  \item \emph{Verifica indipendente del riferimento} (risolta). Il
+        Monte Carlo con troncamento totale e passo piccolo coincide con
+        il prezzo semi-analitico entro un errore standard, anche per
+        $T = 2$ e $T = 5$ e con la condizione di Feller violata
+        (\cref{tab:verificamc}). Un confronto con valori pubblicati
+        resterebbe un controllo in più.
+  \item \emph{Bias piccoli.} Con $5 \cdot 10^5$ traiettorie non si
+        risolvono bias sotto $0{,}03$. Per misurare l'ordine del
+        troncamento totale con $\dt$ piccolo servirebbero molte più
+        traiettorie, o una riduzione della varianza (per esempio $S(T)$
+        come variabile di controllo: la sua media è nota anche per lo
+        schema discreto).
+  \item \emph{Spiegazione del bias.} La spiegazione intuitiva del bias
+        positivo di riflessione e assorbimento (\cref{sec:montecarlo})
+        è un'interpretazione, non verificata: si potrebbe controllare
+        confrontando la varianza media simulata con
+        $\Ex[V(t)] = \theta + (V(0) - \theta)e^{-\gamma t}$.
   \item \emph{Misura neutrale al rischio.} Va detto all'orale che i
         parametri sono intesi sotto la misura neutrale al rischio, e
         perché (il prezzo di mercato del rischio di volatilità non è
         nel corso).
   \item \emph{Consegna.} Da decidere se consegnare in anticipo o insieme
         all'orale; il piano è dimensionato per la consegna anticipata.
-  \item \emph{Estensione.} Da scegliere, al massimo una, a nucleo
-        finito.
+  \item \emph{Estensione.} Il nucleo è finito: da scegliere se farne
+        una (la più naturale è la riduzione della varianza con $S(T)$
+        come variabile di controllo) o nessuna.
+  \item \emph{Simmetria dello smile con $\rho = 0$.} Constatata
+        numericamente, non dimostrata.
   \item \emph{Tabelle.} Per ora i numeri sono copiati a mano da
         \texttt{output-main.txt}; se le tabelle crescono, conviene
         generarle con uno script come nel progetto Crank-Nicolson.

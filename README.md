@@ -26,7 +26,8 @@ progetto:
 ## Stato
 
 - Fase 1 (prezzo semi-analitico): fatta, con i test.
-- Fasi 2 e 3: da fare.
+- Fase 2 (Monte Carlo e rimedi a $V < 0$): fatta, con i test.
+- Fase 3 (smile): fatta, con i test.
 
 ## Struttura
 
@@ -45,9 +46,19 @@ src/                funzioni (una per file)
   bs_esatta.m         prezzo e greche di Black-Scholes (dal progetto
                       Crank-Nicolson)
   stampa_tabella.m    tabella di errori e rapporti (idem)
+  salva_figura.m      salva una figura in fig/ (idem)
+  heston_mc.m         Monte Carlo con Eulero su (ln S, V) e quattro
+                      rimedi a V < 0, sulle stesse normali
+  vol_implicita.m     volatilita' implicita con la bisezione (slide 05)
+  smile_heston.m      volatilita' implicita dei prezzi di Heston
 exp/                uno script per esperimento, salva le figure in fig/
   exp01_limite_k.m    limite k -> 0: Heston tende a Black-Scholes
   exp02_taglio.m      formulazione originale contro stabile della cf
+  exp03_bias.m        bias dei rimedi a V < 0 contro dt (circa 3 min)
+  exp04_verifica_mc.m Monte Carlo contro prezzo semi-analitico
+  exp05_smile.m       smile al variare di rho, k e T
+  exp06_limiti_iv.m   limiti della volatilita' implicita lontano dal
+                      denaro
 test/test_tutti.m   controlli di correttezza
 fig/                figure generate (non versionate)
 relazione/          relazione in LaTeX: versione estesa di lavoro
@@ -57,7 +68,7 @@ relazione/          relazione in LaTeX: versione estesa di lavoro
                     da cui vengono i numeri delle tabelle
 ```
 
-## Test della fase 1
+## Test
 
 `test/test_tutti.m` controlla:
 
@@ -74,7 +85,13 @@ relazione/          relazione in LaTeX: versione estesa di lavoro
 5. le due formulazioni di $\varphi$ coincidono lontano dal taglio del
    logaritmo complesso (caso base, $T = 1$);
 6. la call rispetta i vincoli di non arbitraggio ed è decrescente e
-   convessa nello strike.
+   convessa nello strike;
+7. Monte Carlo: con $V$ quasi costante i quattro rimedi coincidono,
+   $V$ non diventa mai negativa e il prezzo è quello di Black-Scholes
+   entro l'errore statistico;
+8. la bisezione ritrova la $\sigma$ di prezzi di Black-Scholes, dà
+   `NaN` per prezzi impossibili, e con $\rho = 0$ lo smile è simmetrico
+   in $\ln(E/F)$.
 
 ## Note
 
@@ -94,6 +111,9 @@ Dalla radice del progetto:
 MATLAB:  >> main
 Octave:  $ octave --no-gui --no-init-file main.m
 ```
+
+L'esecuzione completa dura circa 6 minuti, quasi tutti per il Monte
+Carlo (`exp03_bias`, `exp04_verifica_mc`).
 
 Per aggiornare l'output da cui vengono le tabelle della relazione:
 

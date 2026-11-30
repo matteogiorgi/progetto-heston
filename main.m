@@ -13,3 +13,7 @@ test_tutti();
 
 exp01_limite_k();
 exp02_taglio();
+exp03_bias();
+exp04_verifica_mc();
+exp05_smile();
+exp06_limiti_iv();
