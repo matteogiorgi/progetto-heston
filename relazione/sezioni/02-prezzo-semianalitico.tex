@@ -1,0 +1,186 @@
+% Budget: 1,5 pagine. Fase 1 (30 novembre 2026), vedi ../registro.md.
+% Codice: src/heston_cf.m, src/prezzo_fourier.m, src/heston_prezzo.m;
+% test: test/test_tutti.m; esperimenti: exp/exp01_limite_k.m,
+% exp/exp02_taglio.m. Numeri da output-main.txt.
+
+\section{Il prezzo semi-analitico}
+\label{sec:semianalitico}
+
+\subsection{Funzione caratteristica e formule di prezzo}
+
+Il prezzo semi-analitico passa per la funzione caratteristica del
+logaritmo del prezzo a scadenza, sotto la misura neutrale al rischio,
+$\varphi(u) = \Ex[e^{\ii u \ln S(T)}]$. Per il modello~\eqref{eq:heston}
+è nota in forma chiusa~\cite{heston1993}. Con
+\[
+  \beta = \gamma - \rho k \ii u, \qquad
+  d = \sqrt{\beta^2 + k^2(\ii u + u^2)}, \qquad
+  g = \frac{\beta - d}{\beta + d},
+\]
+si ha $\varphi(u) = \exp\bigl(C(u) + D(u) V(0) + \ii u \ln S_0\bigr)$,
+dove
+\[
+  D = \frac{\beta - d}{k^2} \, \frac{1 - e^{-dT}}{1 - g e^{-dT}}, \qquad
+  C = (r - q)\ii u T + \frac{\gamma\theta}{k^2}
+  \left[(\beta - d) T - 2 \ln \frac{1 - g e^{-dT}}{1 - g}\right].
+\]
+Questa è la formulazione \enquote{stabile}~\cite{albrecher2007}; quella
+originale e il motivo della differenza sono discussi più avanti.
+
+Dalla funzione caratteristica il prezzo della call si ottiene con un
+integrale su $[0, \infty)$. Si sono usate due formule. La prima è quella
+di Heston~\cite{heston1993}, $C = S_0 e^{-qT} P_1 - E e^{-rT} P_2$, con
+le due probabilità riunite in un solo integrale:
+\[
+  C = \frac{S_0 e^{-qT} - E e^{-rT}}{2} + \frac{e^{-rT}}{\pi}
+  \int_0^\infty \Re\left[ e^{-\ii u \ln E} \,
+  \frac{\varphi(u - \ii) - E\varphi(u)}{\ii u} \right] \dd u .
+\]
+La seconda è quella di Lewis~\cite{lewis2000}: con il forward
+$F = S_0 e^{(r - q)T}$ e $X = \ln(F/E)$,
+\[
+  C = S_0 e^{-qT} - \frac{\sqrt{FE}\, e^{-rT}}{\pi}
+  \int_0^\infty \Re\left[ e^{\ii u X} \,
+  \hat\varphi\!\left(u - \tfrac{\ii}{2}\right) \right]
+  \frac{\dd u}{u^2 + 1/4},
+\]
+dove $\hat\varphi$ è la funzione caratteristica di $\ln(S(T)/F)$. Le
+due formule valutano $\varphi$ in punti diversi: il loro accordo è un
+controllo indipendente sull'integrazione numerica. La put si ricava
+dalla parità put-call.
+
+Gli integrali sono calcolati con la quadratura adattiva di Gauss-Kronrod
+(\texttt{quadgk}) direttamente su $[0, \infty)$, con tolleranze
+$10^{-12}$ assoluta e $10^{-10}$ relativa. Il prezzo di cinque strike
+richiede qualche centesimo di secondo.
+
+\subsection{Verifica}
+
+Non c'è una formula esatta con cui confrontare il prezzo di Heston: la
+verifica è fatta per parti.
+\begin{itemize}
+  \item \emph{Integrazione.} Con la funzione caratteristica lognormale
+        di Black-Scholes ($\sigma = 0{,}2$) entrambe le formule
+        riproducono la formula esatta, con errore massimo
+        $4 \cdot 10^{-14}$ su strike da 60 a 160, per call e put.
+  \item \emph{Funzione caratteristica.} $\varphi(0) = 1$ e
+        $\varphi(-\ii) = F$, cioè il prezzo scontato è una martingala,
+        esattamente in aritmetica di macchina.
+  \item \emph{Le due formule su Heston} concordano entro
+        $4 \cdot 10^{-10}$ nel caso base e $4 \cdot 10^{-12}$ nel caso
+        con Feller violata. Lo scarto maggiore è sulla call più in the
+        money ($E = 60$), dove l'integrale è piccolo rispetto ai termini
+        che si sottraggono.
+  \item \emph{Non arbitraggio.} Su strike da 40 a 200 la call sta fra
+        $\max(S_0 e^{-qT} - E e^{-rT}, 0)$ e $S_0 e^{-qT}$ ed è
+        decrescente e convessa in $E$.
+  \item \emph{Limite $k \to 0$}, descritto sotto.
+\end{itemize}
+Una verifica davvero indipendente dalla funzione caratteristica verrà
+dal Monte Carlo (\cref{sec:montecarlo}).
+
+\paragraph{Il limite $k \to 0$.}
+Con $k = 0$ la varianza è deterministica,
+$V(t) = \theta + (V(0) - \theta)e^{-\gamma t}$ (è l'equazione della media
+vista nel corso), e il prezzo è quello di Black-Scholes con $\sigma^2$
+pari alla media di $V(t)$ su $[0, T]$. Con $V(0) = 0{,}09 \ne \theta$,
+in modo che la varianza non sia costante, lo scarto massimo sugli
+strike è in \cref{tab:limitek}. Con $\rho = 0$ scende come $k^2$, con
+$\rho \ne 0$ come $k$. Il primo fatto ha una spiegazione semplice: se
+$\rho = 0$, $W^{(2)}$ è indipendente da $W$, e cambiare $k$ in $-k$
+equivale a cambiare $W^{(2)}$ in $-W^{(2)}$, che ha la stessa legge;
+il prezzo è quindi pari in $k$ e il primo termine non nullo è in $k^2$.
+
+\begin{table}[ht]
+  \centering
+  \caption{Scarto massimo fra Heston e Black-Scholes con la varianza
+  media, su $E \in \{60, 80, 100, 120, 160\}$ ($V(0) = 0{,}09$). Il
+  rapporto è fra righe successive.}
+  \label{tab:limitek}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    $k$ & $\rho = 0$ & rapporto & $\rho = -0{,}7$ & rapporto \\
+    \midrule
+    $10^{-1}$ & \num{2.041e-2} &       & \num{2.977e-1} &      \\
+    $10^{-2}$ & \num{2.051e-4} & 99,5  & \num{2.811e-2} & 10,6 \\
+    $10^{-3}$ & \num{2.051e-6} & 100,0 & \num{2.794e-3} & 10,1 \\
+    \ifestesa
+    $10^{-4}$ & \num{5.158e-1} &       & \num{2.758e-1} &      \\
+    $10^{-5}$ & \num{1.133e-1} &       & \num{8.465e-2} &      \\
+    \fi
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\ifestesa
+Per $k \le 10^{-4}$ il calcolo perde significato: in $C$ e $D$ la
+differenza $\beta - d$ è $O(k^2)$ e viene divisa per $k^2$, quindi le
+cifre si perdono per cancellazione, e \texttt{quadgk} segnala di non
+raggiungere la tolleranza. Non è un problema per il progetto, che usa
+$k = 0{,}3$ e $k = 1$, ma ricorda che la formula chiusa non è
+automaticamente accurata in ogni regime.
+\fi
+
+\subsection{Il taglio del logaritmo complesso}
+\label{sec:taglio}
+
+Nella formulazione originale di Heston~\cite{heston1993} compaiono
+$\tilde g = 1/g$ ed $e^{+dT}$ al posto di $g$ ed $e^{-dT}$. Le due
+formulazioni sono algebricamente equivalenti, ma il logaritmo complesso
+in $C$ si calcola sul ramo principale, con il taglio sul semiasse reale
+negativo. Nella formulazione originale, al crescere di $u$ o di $T$, il
+suo argomento gira intorno all'origine e attraversa il taglio: il
+logaritmo salta di $2\pi\ii$ e $\varphi$ diventa discontinua e
+sbagliata. Nella formulazione stabile questo non
+accade~\cite{albrecher2007}.
+
+La \cref{tab:taglio} mostra l'effetto sulla call at the money. Nel caso
+base le due formulazioni coincidono fino a $T = 1$ e divergono da
+$T = 2$. Con la condizione di Feller violata l'errore compare già a
+$T = 1$, ed è grande: da $T = 2$ la formulazione originale dà un prezzo
+negativo. L'errore non è sempre così evidente: nel caso base a $T = 10$
+lo scarto sul prezzo è di $0{,}14$, su un prezzo di $24$, mentre la
+funzione caratteristica sbaglia di ordine~1. È la difficoltà a cui
+alludono le slide: la formula è chiusa, ma valutarla bene richiede
+attenzione.
+
+\begin{table}[ht]
+  \centering
+  \caption{Formulazione originale contro stabile: scarto massimo sulla
+  funzione caratteristica per $u \in [0, 30]$ e sul prezzo della call at
+  the money.}
+  \label{tab:taglio}
+  \begin{tabular}{@{}lllllll@{}}
+    \toprule
+    & \multicolumn{3}{c}{caso base ($k = 0{,}3$)}
+    & \multicolumn{3}{c}{Feller violata ($k = 1$)} \\
+    \cmidrule(lr){2-4} \cmidrule(l){5-7}
+    $T$ & $\max|\Delta\varphi|$ & $C$ & $\Delta C$
+        & $\max|\Delta\varphi|$ & $C$ & $\Delta C$ \\
+    \midrule
+    0,25 & \num{6e-15} & 4,1389  & \num{5e-15}  & \num{1e-14} & 3,5840  & \num{2e-15}   \\
+    0,5  & \num{4e-15} & 5,8973  & \num{8e-15}  & \num{7e-15} & 4,9593  & \num{-2e-15}  \\
+    1    & \num{3e-15} & 8,4293  & \num{2e-14}  & 0,29        & 7,1372  & 2,53          \\
+    2    & 0,073       & 12,0603 & 0,074        & 0,80        & 10,5710 & $-11{,}4$     \\
+    5    & 0,55        & 18,7353 & 1,82         & 0,90        & 17,3725 & $-8{,}21$     \\
+    10   & 0,85        & 24,0944 & 0,14         & 1,26        & 23,1204 & $-11{,}6$     \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\ifestesa
+\paragraph{Un problema incontrato.}
+La prima prova della formulazione originale ha dato \texttt{NaN} anche
+a $T = 1$, dove secondo la \cref{tab:taglio} è corretta. La causa non
+era il taglio: per $u$ grande $e^{dT}$ va in overflow e il rapporto
+diventa $\infty/\infty$. Il valore vero di $\varphi$ in quei punti è
+trascurabile (sotto $10^{-60}$ nei casi provati), e lo si pone a zero.
+La formulazione stabile, che usa $e^{-dT}$, non ha il problema.
+
+\paragraph{Nota sul riferimento.}
+I prezzi \enquote{stabili} della \cref{tab:taglio} per $T \ne 1$ non
+sono ancora verificati in modo indipendente: l'accordo fra le due
+formule di prezzo è stato controllato a $T = 1$, e usa la stessa
+funzione caratteristica. Il confronto con il Monte Carlo coprirà anche
+questi casi.
+\fi

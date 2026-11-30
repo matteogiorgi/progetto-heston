@@ -1,0 +1,25 @@
+% Solo versione estesa (incluso da main.tex dentro \ifestesa).
+% Questioni aperte: da aggiornare man mano, in parallelo a ../registro.md.
+
+\section{Questioni aperte}
+\label{sec:questioni}
+
+\begin{itemize}
+  \item \emph{Verifica indipendente del riferimento.} Il prezzo
+        semi-analitico è controllato solo internamente
+        (\cref{sec:semianalitico}). Il Monte Carlo con passi piccoli deve
+        convergere agli stessi prezzi, anche per $T \ne 1$ e con la
+        condizione di Feller violata. Un confronto con valori pubblicati
+        in letteratura sarebbe un controllo in più.
+  \item \emph{Misura neutrale al rischio.} Va detto all'orale che i
+        parametri sono intesi sotto la misura neutrale al rischio, e
+        perché (il prezzo di mercato del rischio di volatilità non è
+        nel corso).
+  \item \emph{Consegna.} Da decidere se consegnare in anticipo o insieme
+        all'orale; il piano è dimensionato per la consegna anticipata.
+  \item \emph{Estensione.} Da scegliere, al massimo una, a nucleo
+        finito.
+  \item \emph{Tabelle.} Per ora i numeri sono copiati a mano da
+        \texttt{output-main.txt}; se le tabelle crescono, conviene
+        generarle con uno script come nel progetto Crank-Nicolson.
+\end{itemize}

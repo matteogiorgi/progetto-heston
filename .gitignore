@@ -1,0 +1,16 @@
+# figure generate dagli esperimenti (si rigenerano con main.m)
+fig/*
+!fig/.gitkeep
+
+# MATLAB / Octave
+*.asv
+*.mat
+octave-workspace
+
+# LaTeX: file intermedi di latexmk e PDF generati (si rigenerano con
+# latexmk dalla cartella relazione/)
+relazione/build/
+relazione/*.pdf
+
+# Python
+__pycache__/

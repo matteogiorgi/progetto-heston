@@ -1,0 +1,94 @@
+% Solo versione estesa (incluso da main.tex dentro \ifestesa).
+% Come si e' arrivati al progetto e scelte di impostazione. Il dettaglio
+% cronologico e' in ../registro.md.
+
+\section{Origine del progetto e scelte}
+\label{sec:origine}
+
+\subsection{Il compito}
+
+Il progetto d'esame è un lavoro numerico in MATLAB o Octave, da
+discutere con il docente, su un argomento non trattato (o non trattato
+del tutto) nel corso. Si può consegnare e discutere in anticipo, 12-15
+giorni prima dell'orale, oppure insieme all'orale.
+
+\subsection{Dal progetto Crank-Nicolson a Heston}
+
+Il 19 novembre 2026, fra sette proposte, era stato scelto un progetto su
+Crank-Nicolson e le greche per l'equazione di Black-Scholes, poi portato
+quasi a termine. Il modello di Heston era la settima proposta (metodi:
+Fourier e Monte Carlo; riferimento semi-analitico), classificata a
+rischio medio-alto.
+
+Il 30 novembre il docente ha introdotto il modello di Heston a lezione e
+ha indicato il suo approfondimento e la sua implementazione come un buon
+argomento per il progetto. Sul modello non ha aggiunto altro rispetto
+alle slide (modello, significato dei parametri, correlazione fra i due
+processi di Wiener, esistenza di formule semi-analitiche \enquote{non
+facili da calcolare}). La scelta è stata quindi riesaminata e si è
+passati a Heston: il colloquio è con il docente, e la sua indicazione
+pesa più del vantaggio di un progetto quasi finito. Il progetto
+Crank-Nicolson resta un lavoro a sé, non incluso in questo.
+
+\subsection{Gli agganci con il corso}
+
+Il modello di Heston permette di riprendere buona parte del corso:
+\begin{itemize}
+  \item le slide sul CEV mostrano che con Eulero il prezzo può diventare
+        negativo, propongono il valore assoluto e avvertono che
+        \enquote{introduce bias}; in Heston lo stesso problema riguarda
+        la varianza, dove $\sqrt{V}$ non è definita, e il valore
+        assoluto è uno dei rimedi usati;
+  \item le stesse slide propongono la trasformazione logaritmica: qui si
+        simula $\ln S$;
+  \item le slide sul basket generano normali correlate con Cholesky:
+        servono per $W$ e $W^{(2)}$;
+  \item le slide sui complementi calcolano la volatilità implicita con
+        la bisezione e mostrano lo smile, che Black-Scholes non produce
+        e Heston sì;
+  \item le formule semi-analitiche citate nelle slide diventano il
+        riferimento esatto.
+\end{itemize}
+Così il progetto assorbe anche la quarta delle sette proposte (il bias
+del Monte Carlo \enquote{riparato} nel CEV), che era la più originale:
+in Heston il problema è più rilevante, perché con parametri realistici
+la condizione di Feller è spesso violata.
+
+\subsection{Il piano}
+
+Il nucleo è in tre fasi, ognuna delle quali usa la precedente come
+riferimento:
+\begin{enumerate}
+  \item prezzo semi-analitico e sua verifica (\cref{sec:semianalitico});
+  \item Monte Carlo con Eulero e rimedi a $V < 0$
+        (\cref{sec:montecarlo});
+  \item smile della volatilità implicita (\cref{sec:smile}).
+\end{enumerate}
+Le estensioni possibili, da decidere solo a nucleo finito e al massimo
+una: uno schema Monte Carlo migliore (QE di Andersen), la riduzione
+della varianza con Black-Scholes come variabile di controllo, la PDE di
+Heston con le differenze finite (pesante: il termine misto richiede
+schemi ADI). La calibrazione è esclusa perché fragile.
+
+\subsection{Scelte di impostazione}
+
+\begin{itemize}
+  \item \emph{Misura neutrale al rischio.} I parametri sono intesi sotto
+        la misura neutrale al rischio, con $\mu = r - q$. Le slide
+        scrivono il modello con $\mu$ e non trattano il passaggio di
+        misura per la varianza.
+  \item \emph{Parametri.} Quelli della figura della dispensa per la
+        varianza ($\gamma = 2$, $\theta = 0{,}04$, $k = 0{,}3$), con
+        $V(0) = \theta$, $\rho = -0{,}7$ e gli altri come nel progetto
+        Crank-Nicolson; un secondo caso con $k = 1$ viola la condizione
+        di Feller.
+  \item \emph{Formulazione stabile} della funzione caratteristica, con
+        l'originale tenuta solo per confronto (\cref{sec:taglio}).
+  \item \emph{Due formule di prezzo} (Heston e Lewis), per avere un
+        controllo indipendente sull'integrazione.
+  \item \emph{Integrazione} con \texttt{quadgk} su $[0, \infty)$, senza
+        troncare l'intervallo a mano.
+  \item \emph{Struttura del codice} e della relazione ripresa dal
+        progetto Crank-Nicolson, da cui vengono anche
+        \texttt{bs\_esatta.m} e \texttt{stampa\_tabella.m}.
+\end{itemize}

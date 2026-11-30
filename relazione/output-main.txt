@@ -1,0 +1,30 @@
+OK   Fourier = Black-Scholes (p1p2, call)               4.26e-14
+OK   Fourier = Black-Scholes (p1p2, put)                3.02e-14
+OK   Fourier = Black-Scholes (lewis, call)              3.55e-14
+OK   Fourier = Black-Scholes (lewis, put)               2.31e-14
+OK   cf(0) = 1                                          0.00e+00
+OK   cf(-i) = forward (martingala)                      0.00e+00
+OK   Heston p1p2 = lewis (base)                         4.00e-10
+OK   Heston p1p2 = lewis (feller)                       3.65e-12
+OK   k -> 0: Black-Scholes con varianza media           2.05e-06
+OK   cf stabile = originale (caso base, T = 1)          2.87e-15
+OK   non arbitraggio (base)                             0.00e+00
+OK   non arbitraggio (feller)                           0.00e+00
+
+exp01: limite k -> 0 (V0 = 0.09, sigma media = 0.248227)
+       k |      rho = 0    rapp. |   rho = -0.7    rapp.
+   1e-01 |    2.041e-02          |    2.977e-01         
+   1e-02 |    2.051e-04     99.5 |    2.811e-02     10.6
+   1e-03 |    2.051e-06    100.0 |    2.794e-03     10.1
+   1e-04 |    5.158e-01      0.0 |    2.758e-01      0.0
+   1e-05 |    1.133e-01      4.6 |    8.465e-02      3.3
+
+exp02: formulazione originale contro stabile
+     T | caso base                          | caso feller                       
+       |   max|dcf|   C stabile  C orig - C |   max|dcf|   C stabile  C orig - C
+  0.25 |   5.78e-15    4.138909    5.33e-15 |   9.56e-15    3.583967    1.78e-15
+  0.50 |   4.31e-15    5.897312    7.99e-15 |   6.76e-15    4.959267   -1.78e-15
+  1.00 |   2.87e-15    8.429305    2.13e-14 |   2.90e-01    7.137208    2.53e+00
+  2.00 |   7.33e-02   12.060292    7.43e-02 |   7.95e-01   10.570983   -1.14e+01
+  5.00 |   5.49e-01   18.735260    1.82e+00 |   9.04e-01   17.372477   -8.21e+00
+ 10.00 |   8.50e-01   24.094364    1.37e-01 |   1.26e+00   23.120387   -1.16e+01

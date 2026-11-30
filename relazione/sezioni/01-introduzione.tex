@@ -1,0 +1,36 @@
+% Budget: 0,5 pagine. Bozza: da rivedere a progetto finito.
+
+\section{Introduzione}
+\label{sec:introduzione}
+
+Nel modello di Black-Scholes~\cite{black1973} la volatilità è costante.
+Nel corso se ne sono viste due generalizzazioni~\cite{ballestra_slide}:
+la volatilità locale del modello CEV, che dipende dal prezzo, e la
+volatilità stocastica del modello di Heston~\cite{heston1993}, in cui la
+varianza $V = \sigma^2$ segue a sua volta un'equazione differenziale
+stocastica:
+\begin{equation}
+  \label{eq:heston}
+  \dd S = (r - q) S\,\dd t + \sqrt{V} S\,\dd W, \qquad
+  \dd V = \gamma(\theta - V)\,\dd t + k\sqrt{V}\,\dd W^{(2)},
+\end{equation}
+con $\operatorname{Corr}(\dd W, \dd W^{(2)}) = \rho$. Il parametro
+$\theta$ è la media di lungo periodo della varianza, $\gamma$ la velocità
+di ritorno verso la media e $k$ la volatilità della varianza.
+
+Le slide osservano che il modello dà formule semi-analitiche per call e
+put europee, ma che queste \enquote{coinvolgono integrali complessi e
+non sono facili da calcolare}. Il progetto le calcola e le usa come
+riferimento esatto (\cref{sec:semianalitico}). Poi prezza le stesse
+opzioni con il metodo Monte Carlo e la discretizzazione di Eulero, come
+per il modello CEV, e misura l'errore introdotto dai rimedi ai valori
+negativi della varianza (\cref{sec:montecarlo}). Infine ricava dai
+prezzi la volatilità implicita e mostra lo smile che il modello produce
+(\cref{sec:smile}).
+
+Il caso test ha $S_0 = E = 100$, $r = 0{,}05$, rendimento da dividendi
+$q = 0{,}03$, $T = 1$ e, per la varianza, i parametri della figura della
+dispensa del corso: $\gamma = 2$, $\theta = 0{,}04$, $k = 0{,}3$, con
+$V(0) = \theta$ e $\rho = -0{,}7$. Rispetta la condizione di Feller
+$2\gamma\theta \ge k^2$. Un secondo caso, uguale ma con $k = 1$, la
+viola.

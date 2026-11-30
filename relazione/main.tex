@@ -1,0 +1,87 @@
+% Relazione del progetto: il modello di Heston.
+%
+% Due versioni dallo stesso sorgente, scelte con il flag \ifestesa:
+% - estesa (\estesatrue): versione di lavoro, registra tutto quello che e'
+%   stato fatto, errori compresi; nessun limite di pagine, ma deve restare
+%   consultabile (meno di 20-30 pagine);
+% - finale (\estesafalse): al massimo 6 pagine, bibliografia compresa.
+% Il materiale solo della versione estesa sta fra \ifestesa e \fi.
+% main.tex compilato da solo da' la versione estesa (relazione.pdf);
+% finale.tex definisce \versionefinale e include questo file, e da' la
+% versione finale (finale.pdf).
+%
+% Il diario cronologico (cosa, quando, perche') e' ../registro.md: la
+% relazione e' ordinata per argomento e ne riprende i contenuti.
+%
+% Budget indicativo della versione finale (A4, 11pt):
+%   1. Introduzione                      0,5 pp
+%   2. Prezzo semi-analitico             1,5 pp
+%   3. Monte Carlo                       2   pp
+%   4. Smile                             1   pp
+%   5. Conclusioni                       0,5 pp
+%   Bibliografia                         0,5 pp
+%
+% Compilazione (dalla cartella relazione/):  latexmk
+% (compila main.tex e finale.tex, vedi latexmkrc)
+% I numeri delle tabelle vengono da output-main.txt (output di main.m).
+
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{csquotes}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.5cm]{geometry}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage[output-decimal-marker={,}]{siunitx}
+
+\usepackage[backend=biber,style=numeric,sorting=nyt,maxbibnames=3]{biblatex}
+\addbibresource{bibliografia.bib}
+
+\usepackage[hidelinks]{hyperref}
+\usepackage[italian,nameinlink]{cleveref}
+
+\graphicspath{{../fig/}}
+
+\newif\ifestesa
+% versione finale se compilato attraverso finale.tex, altrimenti estesa
+\ifdefined\versionefinale \estesafalse \else \estesatrue \fi
+
+% notazione ricorrente
+\newcommand{\dt}{\Delta t}
+\newcommand{\Ex}{\mathbb{E}}
+\newcommand{\ii}{\mathrm{i}}
+\newcommand{\dd}{\mathrm{d}}
+\renewcommand{\Re}{\operatorname{Re}}
+
+% segnaposto per le parti ancora da scrivere
+\newcommand{\dafare}[1]{\par\noindent\textbf{[Da fare:} #1\textbf{]}\par}
+
+\title{Il modello di Heston:\\prezzo semi-analitico e Monte Carlo}
+\author{Matteo\\[2pt]\small Matematica finanziaria, prof.\ L.\,V.\ Ballestra}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\input{sezioni/01-introduzione}
+\input{sezioni/02-prezzo-semianalitico}
+\input{sezioni/03-monte-carlo}
+\input{sezioni/04-smile}
+\input{sezioni/05-conclusioni}
+
+\ifestesa
+\appendix
+\input{sezioni/A-origine}
+\input{sezioni/A-questioni}
+\fi
+
+\printbibliography
+
+\end{document}
